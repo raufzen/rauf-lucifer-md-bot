@@ -242,6 +242,15 @@ async function handleMessages(sock, messageUpdate, printLog) {
             return;
         }
 
+        // "Message yourself" arrives addressed to our own LID on newer WhatsApp builds.
+        // Replying to that LID is silently dropped, so route self-chat replies to our own PN instead.
+        try {
+            const own = sock.user || {};
+            const ownPn = String(own.id || '').replace(/:\d+@s\.whatsapp\.net$/, '@s.whatsapp.net');
+            const ownLid = String(own.lid || '').replace(/:\d+@lid$/, '@lid');
+            if (ownPn && message.key.remoteJid && ownLid && message.key.remoteJid === ownLid) message.key.remoteJid = ownPn;
+        } catch (_) {}
+
         const chatId = message.key.remoteJid;
         const senderId = [message.key.participantAlt, message.key.remoteJidAlt, message.key.participant, message.key.remoteJid].find(v => typeof v === 'string' && v.endsWith('@s.whatsapp.net')) || message.key.participant || message.key.remoteJid;
         const isGroup = chatId.endsWith('@g.us');

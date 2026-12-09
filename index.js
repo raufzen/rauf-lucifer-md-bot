@@ -152,6 +152,7 @@ async function startRaufLegacyBot() {
 
         // Global channel card on every outgoing message (edit lib/globalCard.js to customise)
         patchGlobalCard(RaufLegacyBot)
+        try { require('./lib/globalCard').patchSendLog(RaufLegacyBot) } catch (e) { console.error('[send-log]', e?.message || e) }
 
     store.bind(RaufLegacyBot.ev)
 
