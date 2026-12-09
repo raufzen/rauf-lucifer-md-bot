@@ -1,0 +1,7 @@
+ngrok.txt
+.env
+node_modules/
+session/
+telegram_sessions/
+tmp/
+*.log
