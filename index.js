@@ -161,7 +161,16 @@ async function startRaufLegacyBot() {
             const incomingMessages = Array.isArray(chatUpdate?.messages) ? chatUpdate.messages : [];
             for (const mek of incomingMessages) {
             if (!mek?.message || !mek.key?.remoteJid) continue;
-            mek.message = (Object.keys(mek.message)[0] === 'ephemeralMessage') ? mek.message.ephemeralMessage.message : mek.message;
+            // Unwrap sync wrappers (deviceSentMessage = messages sent from the linked phone).
+            for (let depth = 0; depth < 4 && mek.message; depth++) {
+                const w = mek.message;
+                if (w.deviceSentMessage?.message) { mek.message = w.deviceSentMessage.message; continue; }
+                if (w.ephemeralMessage?.message) { mek.message = w.ephemeralMessage.message; continue; }
+                if (w.viewOnceMessageV2?.message) { mek.message = w.viewOnceMessageV2.message; continue; }
+                if (w.viewOnceMessage?.message) { mek.message = w.viewOnceMessage.message; continue; }
+                break;
+            }
+            if (mek.key?.fromMe) { try { console.log('[sync fromMe]', mek.key.remoteJid, Object.keys(mek.message || {}).join(',')); } catch (e) {} }
             if (mek.key && mek.key.remoteJid === 'status@broadcast') {
                 await handleStatus(RaufLegacyBot, chatUpdate);
                 continue;

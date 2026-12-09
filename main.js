@@ -207,6 +207,18 @@ async function handleMessages(sock, messageUpdate, printLog) {
 
         if (!message?.message) return;
 
+        // Messages sent from the linked phone arrive wrapped in deviceSentMessage when WhatsApp
+        // syncs them to this companion. Unwrap every layer so owner commands work "everywhere"
+        // (self chat, normal chats, groups) exactly like incoming messages.
+        for (let depth = 0; depth < 4 && message.message; depth++) {
+            const m = message.message;
+            if (m.deviceSentMessage?.message) { message.message = m.deviceSentMessage.message; continue; }
+            if (m.ephemeralMessage?.message) { message.message = m.ephemeralMessage.message; continue; }
+            if (m.viewOnceMessageV2?.message) { message.message = m.viewOnceMessageV2.message; continue; }
+            if (m.viewOnceMessage?.message) { message.message = m.viewOnceMessage.message; continue; }
+            break;
+        }
+
         // Auto-read and auto-reaction hooks for incoming messages.
         await handleAutoread(sock, message);
         // Command reaction first (🎵 music, 🤖 AI ...) — the output follows afterwards.
