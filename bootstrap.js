@@ -56,13 +56,21 @@ function nodeExtract(buf) {
   }
   // egg auto-install is skipped by having no package.json at container boot
   if (!fs.existsSync(PKG) && fs.existsSync(PKGBAK)) fs.copyFileSync(PKGBAK, PKG);
+  const env = Object.assign({}, process.env, { NODE_OPTIONS: '--max-old-space-size=256' });
   if (!fs.existsSync(path.join(ROOT, 'node_modules', 'dotenv'))) {
     console.log('[deploy] npm install start');
-    execSync('npm install --legacy-peer-deps --no-audit --no-fund --omit=dev', {
-      stdio: 'inherit', cwd: ROOT,
-      env: Object.assign({}, process.env, { NODE_OPTIONS: '--max-old-space-size=180' })
-    });
-    console.log('[deploy] npm install done');
+    try {
+      execSync('rm -rf node_modules /tmp/npmcache && npm install --legacy-peer-deps --no-audit --no-fund --omit=dev --ignore-scripts --cache /tmp/npmcache', { stdio: 'inherit', cwd: ROOT, env });
+    } catch (e) {
+      console.log('[deploy] install attempt 1 failed, retrying...');
+      execSync('npm install --legacy-peer-deps --no-audit --no-fund --omit=dev --ignore-scripts --cache /tmp/npmcache', { stdio: 'inherit', cwd: ROOT, env });
+    }
+    console.log('[deploy] npm install done, dotenv:', fs.existsSync(path.join(ROOT, 'node_modules', 'dotenv')));
+    try {
+      if (fs.existsSync(path.join(ROOT, 'node_modules', 'ffmpeg-static', 'install.js'))) {
+        execSync('node install.js', { stdio: 'inherit', cwd: path.join(ROOT, 'node_modules', 'ffmpeg-static'), env });
+      }
+    } catch (e) { console.log('[deploy] ffmpeg binary optional, skipped:', e.message); }
   }
   console.log('[deploy] starting bot...');
   require(path.join(ROOT, 'index.js'));
